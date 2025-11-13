@@ -1,0 +1,265 @@
+-- ============================================================
+-- Base de Datos: LarGroupGunman
+-- Desarrollador: Emiliano Lara Cisneros
+-- Descripción: Sistema de venta de armamento y equipo militar
+-- ============================================================
+
+-- Crear la base de datos
+CREATE DATABASE LarGroupGunman;
+GO
+
+USE LarGroupGunman;
+GO
+
+-- ============================================================
+-- Tabla: Clientes
+-- ============================================================
+CREATE TABLE Clientes (
+    IdCliente INT IDENTITY(1,1) PRIMARY KEY,
+    NombreCliente NVARCHAR(150) NOT NULL,
+    Correo NVARCHAR(150) UNIQUE NOT NULL,
+    Contrasena NVARCHAR(255) NOT NULL -- Guarda hash de contraseña
+);
+GO
+
+-- ============================================================
+-- Tabla: Empleados
+-- ============================================================
+CREATE TABLE Empleado (
+    IdEmpleado INT IDENTITY(1,1) PRIMARY KEY,
+    NombreEmpleado NVARCHAR(150) NOT NULL,
+    Correo NVARCHAR(150) UNIQUE NOT NULL,
+    Contrasena NVARCHAR(255) NOT NULL -- Guarda hash de contraseña
+);
+GO
+
+-- ============================================================
+-- Tabla: DatosBancarios
+-- ============================================================
+CREATE TABLE DatosBancarios (
+    IdDatosBancarios INT IDENTITY(1,1) PRIMARY KEY,
+    NombreCliente NVARCHAR(150) NOT NULL,
+    Pais NVARCHAR(100),
+    Region NVARCHAR(100),
+    CuentaBancaria NVARCHAR(50) NOT NULL,
+    CVV NVARCHAR(10) NOT NULL
+);
+GO
+
+-- ============================================================
+-- Tabla: Categoria
+-- ============================================================
+CREATE TABLE Categoria (
+    IdCategoria INT IDENTITY(1,1) PRIMARY KEY,
+    NombreCategoria NVARCHAR(100) NOT NULL,
+    Descripcion NVARCHAR(255)
+);
+GO
+
+-- ============================================================
+-- Tabla: Proveedores
+-- ============================================================
+CREATE TABLE Proveedores (
+    IdProveedor INT IDENTITY(1,1) PRIMARY KEY,
+    Empresa NVARCHAR(150) NOT NULL,
+    NombreProveedor NVARCHAR(150) NOT NULL,
+    Correo NVARCHAR(150),
+    Direccion NVARCHAR(255)
+);
+GO
+
+-- ============================================================
+-- Tabla: Producto
+-- ============================================================
+CREATE TABLE Producto (
+    IdProducto INT IDENTITY(1,1) PRIMARY KEY,
+    IdCategoria INT NOT NULL,
+    IdProveedor INT NOT NULL,
+    Nombre NVARCHAR(150) NOT NULL,
+    Descripcion NVARCHAR(MAX),
+    Precio DECIMAL(10,2) NOT NULL,
+    Stock INT NOT NULL CHECK (Stock >= 0),
+
+    CONSTRAINT FK_Producto_Categoria FOREIGN KEY (IdCategoria)
+        REFERENCES Categoria(IdCategoria)
+        ON UPDATE CASCADE ON DELETE CASCADE,
+
+    CONSTRAINT FK_Producto_Proveedor FOREIGN KEY (IdProveedor)
+        REFERENCES Proveedores(IdProveedor)
+        ON UPDATE CASCADE ON DELETE CASCADE
+);
+GO
+
+-- ============================================================
+-- Tabla: Compra
+-- ============================================================
+CREATE TABLE Compra (
+    Id_Compra INT IDENTITY(1,1) PRIMARY KEY,
+    IdCliente INT NOT NULL,
+    IdDatosBancarios INT NOT NULL,
+    Fecha DATETIME DEFAULT GETDATE(),
+    Total DECIMAL(12,2) NOT NULL,
+    Comprobante NVARCHAR(255), -- ruta o nombre del archivo PDF
+
+    CONSTRAINT FK_Compra_Cliente FOREIGN KEY (IdCliente)
+        REFERENCES Clientes(IdCliente)
+        ON UPDATE CASCADE ON DELETE CASCADE,
+
+    CONSTRAINT FK_Compra_Empleado FOREIGN KEY (IdEmpleado)
+        REFERENCES Empleado(IdEmpleado)
+        ON UPDATE CASCADE ON DELETE CASCADE,
+
+    CONSTRAINT FK_Compra_DatosBancarios FOREIGN KEY (IdDatosBancarios)
+        REFERENCES DatosBancarios(IdDatosBancarios)
+        ON UPDATE CASCADE ON DELETE CASCADE
+);
+GO
+
+-- ============================================================
+-- Tabla: DetalleCompra
+-- ============================================================
+CREATE TABLE DetalleCompra (
+    IdDetalleCompra INT IDENTITY(1,1) PRIMARY KEY,
+    IdCompra INT NOT NULL,
+    IdProducto INT NOT NULL,
+    Cantidad INT NOT NULL CHECK (Cantidad > 0),
+    Precio_unitario DECIMAL(10,2) NOT NULL,
+    Subtotal AS (Cantidad * Precio_unitario) PERSISTED, -- calculado automáticamente
+
+    CONSTRAINT FK_DetalleCompra_Compra FOREIGN KEY (IdCompra)
+        REFERENCES Compra(Id_Compra)
+        ON UPDATE CASCADE ON DELETE CASCADE,
+
+    CONSTRAINT FK_DetalleCompra_Producto FOREIGN KEY (IdProducto)
+        REFERENCES Producto(IdProducto)
+        ON UPDATE CASCADE ON DELETE CASCADE
+);
+GO
+
+-- ============================================================
+-- -------------------Poblado de Tablas------------------------
+-- ============================================================
+
+-- ============================================================
+-- CLIENTES
+-- ============================================================
+INSERT INTO Clientes (NombreCliente, Correo, Contrasena)
+VALUES
+('Antonio Torres Mungía', 'atorres@gmail.com', '1234'),
+('Beatriz López Barragan', 'blopez@gmail.com', 'abcd'),
+('Carlos Ruiz Cortinez', 'cruiz@hotmail.com', 'pass1'),
+('Daniela Gómez Pérez', 'dgomez@yahoo.com', 'pass2'),
+('Eduardo Pérez López', 'eperez@gmail.com', 'qwerty'),
+('Fernanda Díaz Ramírez', 'fdiaz@gmail.com', 'asdf'),
+('Gerardo Castro Montes', 'gcastro@hotmail.com', '123456'),
+('Héctor Morales Mujica', 'hmorales@gmail.com', 'clave'),
+('Isabel Ortiz Hurtado', 'iortiz@yahoo.com', 'demo'),
+('Javier Luna Beltrán', 'jluna@gmail.com', 'test');
+GO
+
+-- ============================================================
+-- EMPLEADOS
+-- ============================================================
+INSERT INTO Empleado (NombreEmpleado, Correo, Contrasena)
+VALUES
+('Ricardo Hernández Pérez', 'rhernandez@largroup.com', 'emp1'),
+('María Salas Estrada', 'msalas@largroup.com', 'emp2'),
+('Luis Torres Sánchez', 'ltorres@largroup.com', 'emp3'),
+('Patricia Vega López', 'pvega@largroup.com', 'emp4'),
+('Andrés Rojas Panter', 'arojas@largroup.com', 'emp5'),
+('Sofía Aguilar Vázquez', 'saguilar@largroup.com', 'emp6'),
+('Raúl Sánchez Martínez', 'rsanchez@largroup.com', 'emp7'),
+('Mónica Díaz Islas', 'mdiaz@largroup.com', 'emp8'),
+('Hugo Martínez Can', 'hmartinez@largroup.com', 'emp9'),
+('Carla Rivera Orihuela', 'crivera@largroup.com', 'emp10');
+GO
+
+-- ============================================================
+-- DATOS BANCARIOS (10 registros)
+-- ============================================================
+INSERT INTO DatosBancarios (NombreCliente, Pais, Region, CuentaBancaria, CVV)
+VALUES
+('Antonio Torres Mungía', 'México', 'CDMX', '4587123456789012', '123'),
+('Beatriz López Barragan', 'México', 'Jalisco', '4899632145789021', '234'),
+('Carlos Ruiz Cortinez', 'México', 'Nuevo León', '4125897432567890', '345'),
+('Daniela Gómez Pérez', 'México', 'Puebla', '4567981236549870', '456'),
+('Eduardo Pérez López', 'México', 'Querétaro', '4789652134789654', '567'),
+('Fernanda Díaz Ramírez', 'México', 'CDMX', '4896321458963214', '678'),
+('Gerardo Castro Montes', 'México', 'Hidalgo', '4123654789651234', '789'),
+('Héctor Morales Mujica', 'México', 'Yucatán', '4896523147859632', '890'),
+('Isabel Ortiz Hurtado', 'México', 'Sinaloa', '4789652147859632', '901'),
+('Javier Luna Beltrán', 'México', 'Veracruz', '4563214789652147', '012');
+GO
+
+-- ============================================================
+-- CATEGORÍAS
+-- ============================================================
+INSERT INTO Categoria (NombreCategoria, Descripcion)
+VALUES 
+('Aéreo', 'Vehículos de combate aéreo y misiles AAM'),
+('Terrestre', 'Armamento y vehículos de combate pesado blindados'),
+('Marítimo', 'Unidades y embarcaciones militares');
+GO
+
+-- ============================================================
+-- PROVEEDORES
+-- ============================================================
+INSERT INTO Proveedores (Empresa, NombreProveedor, Correo, Direccion)
+VALUES
+('AeroTech Industries', 'Carlos Mendoza', 'c.mendoza@aerotech.com', 'Av. Aeronáutica 100, Houston Lane'),
+('GroundDefense Ltd.', 'Laura Ramírez', 'l.ramirez@grounddefense.com', 'Carretera Nacional 45, Monterrey'),
+('NavalSystems Corp.', 'Jorge Castillo', 'j.castillo@navalsys.com', 'Puerto Naval #200, Veracruz');
+GO
+
+
+-- ============================================================
+-- PRODUCTOS (10 registros)
+-- ============================================================
+INSERT INTO Producto (IdCategoria, IdProveedor, Nombre, Descripcion, Precio, Stock)
+VALUES
+(1, 1, 'Drone táctico SkyHawk', 'Drone de reconocimiento aéreo con cámara térmica', 150000.00, 8),
+(1, 1, 'Helicóptero ligero Falcon', 'Helicóptero de transporte militar ligero', 750000.00, 2),
+(2, 2, 'Rifle de asalto GD-56', 'Rifle automático calibre 5.56 mm', 45000.00, 25),
+(2, 2, 'Tanque pesado Rhino', 'Vehículo blindado de combate', 1200000.00, 1),
+(3, 3, 'Lancha rápida Tritón', 'Embarcación ligera de patrulla costera', 320000.00, 4),
+(3, 3, 'Submarino táctico Leviathan', 'Submarino de reconocimiento de corto alcance', 850000.00, 1),
+(2, 2, 'Pistola táctica GD-9', 'Pistola semiautomática de alta precisión', 25000.00, 50),
+(1, 1, 'Avión no tripulado Vulture', 'UAV de largo alcance con capacidad de vuelo nocturno', 600000.00, 3),
+(3, 3, 'Sistema sonar Nautilus', 'Sonar de detección submarina avanzada', 180000.00, 5),
+(2, 2, 'Camión blindado Defender', 'Vehículo de transporte militar reforzado', 500000.00, 2);
+GO
+
+-- ============================================================
+-- COMPRAS (10 registros)
+-- ============================================================
+INSERT INTO Compra (IdCliente, IdDatosBancarios, IdEmpleado, Fecha, Total, Comprobante)
+VALUES
+(1, 1, 2, GETDATE(), 45000.00, 'compra_001.pdf'),
+(2, 2, 3, GETDATE(), 25000.00, 'compra_002.pdf'),
+(3, 3, 1, GETDATE(), 150000.00, 'compra_003.pdf'),
+(4, 4, 4, GETDATE(), 1200000.00, 'compra_004.pdf'),
+(5, 5, 5, GETDATE(), 320000.00, 'compra_005.pdf'),
+(6, 6, 6, GETDATE(), 600000.00, 'compra_006.pdf'),
+(7, 7, 7, GETDATE(), 25000.00, 'compra_007.pdf'),
+(8, 8, 8, GETDATE(), 500000.00, 'compra_008.pdf'),
+(9, 9, 9, GETDATE(), 180000.00, 'compra_009.pdf'),
+(10, 10, 10, GETDATE(), 850000.00, 'compra_010.pdf');
+GO
+
+-- ============================================================
+-- DETALLE DE COMPRAS (10 registros)
+-- ============================================================
+INSERT INTO DetalleCompra (IdCompra, IdProducto, Cantidad, Precio_unitario)
+VALUES
+(1, 3, 1, 45000.00),
+(2, 7, 1, 25000.00),
+(3, 1, 1, 150000.00),
+(4, 4, 1, 1200000.00),
+(5, 5, 1, 320000.00),
+(6, 8, 1, 600000.00),
+(7, 7, 1, 25000.00),
+(8, 10, 1, 500000.00),
+(9, 9, 1, 180000.00),
+(10, 6, 1, 850000.00);
+GO
+
